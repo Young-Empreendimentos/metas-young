@@ -1181,7 +1181,7 @@
     if(act==="novametasem"){goalForm(null,(el("montar-sem")?el("montar-sem").value.trim():montarSem)||montarSem);return;}
     if(act==="editgoal"){goalForm(goalsMap[id]);return;}
     if(act==="savegoal"){submitGoal(id);return;}
-    if(act==="delgoal"){deleteGoal(id);return;}
+    if(act==="delgoal"){var _gg=goalsMap[id];if(!confirm('Excluir a meta "'+((_gg&&_gg.indicador)||id)+'"?\n\nEssa ação não pode ser desfeita.'))return;deleteGoal(id);return;}
     if(act==="savecfg"){saveCfgDoc({semestreAtivo:(el("c-semcod")?el("c-semcod").value.trim():cfg.semestreAtivo),semLabel:el("c-sem").value.trim()});closeModal();return;}
     if(act==="recalc"){var b=t;b.disabled=true;b.textContent="Atualizando…";sb.rpc("recalcular_autos_admin").then(function(r){if(r.error)alert("Erro: "+r.error.message);else alert("Pronto! "+(r.data||0)+" indicadores de vendas atualizados do CRM.");loadAll().then(refreshModal);});return;}
     if(act==="addperson"){personForm(null);return;}
@@ -1193,7 +1193,7 @@
       else{var nk=pkey(nome);savePerson(nk,{nome:nome,equipe:eqv,cor:personColor(nk),email:emv,status:"ativo"},refreshModal);}
       return;
     }
-    if(act==="delperson"){deletePerson(k);return;}
+    if(act==="delperson"){var _pp=peopleMap[k];if(!confirm('Excluir a pessoa "'+((_pp&&_pp.nome)||k)+'"?\n\nEssa ação não pode ser desfeita.'))return;deletePerson(k);return;}
     if(act==="aprovar"){savePerson(k,{status:"ativo"},refreshModal);return;}
     if(act==="recusar"){deletePerson(k);return;}
   });
