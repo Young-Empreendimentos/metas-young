@@ -903,6 +903,7 @@
     requestAnimationFrame(function(){t.classList.add("show");});
     setTimeout(function(){t.classList.remove("show");setTimeout(function(){if(t.parentNode)t.parentNode.removeChild(t);},300);},2800);
   }
+  function normTxt(s){return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g," ").trim();}
   var _NOMELOW={de:1,da:1,do:1,das:1,dos:1,e:1,di:1,du:1,del:1,della:1,von:1,van:1};
   function titleName(s){
     return String(s||"").trim().replace(/\s+/g," ").toLowerCase().split(" ").map(function(w,i){
@@ -1209,8 +1210,19 @@
     if(act==="photo"){pickPhoto(k);return;}
     if(act==="saveperson"){
       var nome=titleName(el("p-nome").value);if(!nome)return;var eqv=el("p-eq").value.trim();var emv=el("p-email")?el("p-email").value.trim():"";
-      if(k)savePerson(k,{nome:nome,equipe:eqv,email:emv},refreshModal,"Alterações salvas");
-      else{var nk=pkey(nome);savePerson(nk,{nome:nome,equipe:eqv,cor:personColor(nk),email:emv,status:"ativo"},refreshModal,'Pessoa "'+nome+'" criada');}
+      if(k){savePerson(k,{nome:nome,equipe:eqv,email:emv},refreshModal,"Alterações salvas");return;}
+      // criar: evita duplicata — se já existe alguém com o mesmo e-mail (ou, sem e-mail, o mesmo nome), reaproveita a pessoa
+      var emL=emv.toLowerCase(), normN=normTxt(nome), dup=null;
+      for(var _id in peopleMap){var _p=peopleMap[_id];
+        var pe=(_p.email||"").toLowerCase();
+        if((emL&&pe===emL)||(!emL&&normTxt(_p.nome)===normN)){dup=_p;break;}
+      }
+      if(dup){
+        if(!confirm('Já existe "'+dup.nome+'"'+(dup.email?(' — '+dup.email):'')+' no sistema.\n\nEm vez de criar outra, deseja atualizar os dados dessa pessoa?'))return;
+        savePerson(dup.id,{nome:nome,equipe:eqv,email:emv,status:"ativo"},refreshModal,'"'+nome+'" já existia — dados atualizados');
+        return;
+      }
+      var nk=pkey(nome);savePerson(nk,{nome:nome,equipe:eqv,cor:personColor(nk),email:emv,status:"ativo"},refreshModal,'Pessoa "'+nome+'" criada');
       return;
     }
     if(act==="delperson"){var _pp=peopleMap[k];if(!confirm('Excluir a pessoa "'+((_pp&&_pp.nome)||k)+'"?\n\nEssa ação não pode ser desfeita.'))return;deletePerson(k,'Pessoa "'+((_pp&&_pp.nome)||k)+'" excluída');return;}
