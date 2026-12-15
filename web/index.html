@@ -588,9 +588,11 @@
     renderPending=false;
     if(!cfg)return;
     var sems=semestresDisponiveis();
+    if(!viewSemestre){var _sv=null;try{_sv=sessionStorage.getItem("metas_sem");}catch(e){}if(_sv&&sems.indexOf(_sv)>=0)viewSemestre=_sv;}
     if(!viewSemestre||sems.indexOf(viewSemestre)<0)viewSemestre=cfg.semestreAtivo;
-    el("selSem").innerHTML=sems.map(function(s){return '<option value="'+esc(s)+'"'+(s===viewSemestre?" selected":"")+'>'+esc(labelDoSemestre(s))+(s===cfg.semestreAtivo?"":" · histórico")+'</option>';}).join("");
-    el("semLabel").textContent=labelDoSemestre(viewSemestre)+(viewSemestre===cfg.semestreAtivo?" · atualize todo fim de mês":" · histórico (somente leitura)");
+    try{sessionStorage.setItem("metas_sem",viewSemestre);}catch(e){}
+    el("selSem").innerHTML=sems.map(function(s){return '<option value="'+esc(s)+'"'+(s===viewSemestre?" selected":"")+'>'+esc(labelDoSemestre(s))+(s===cfg.semestreAtivo?"":(s>cfg.semestreAtivo?" · rascunho":" · histórico"))+'</option>';}).join("");
+    el("semLabel").textContent=labelDoSemestre(viewSemestre)+(viewSemestre===cfg.semestreAtivo?" · atualize todo fim de mês":(viewSemestre>cfg.semestreAtivo?" · rascunho (somente leitura)":" · histórico (somente leitura)"));
     renderScore();renderChips();
     el("navLabel").textContent=VIEW_LABEL[view]||"Visão geral";
     document.querySelectorAll("#ddNav [data-view]").forEach(function(a){if(a.getAttribute("data-view")===view)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
@@ -789,6 +791,15 @@
     var evals=gs.map(function(g){return {g:g,e:evalGoal(g)};});
     var ok=0,no=0,wt=0;evals.forEach(function(x){if(x.e.st==="ok")ok++;else if(x.e.st==="no")no++;else wt++;});
     var tot=ok+no,pct=tot?Math.round(ok/tot*100):0;
+    if(tot===0){
+      var nMet=gs.length;
+      el("content").innerHTML='<div class="dash"><div class="dcard" style="grid-column:1/-1;text-align:center;padding:34px 22px">'+
+        '<h3 style="margin:0 0 8px">'+esc(labelDoSemestre(viewSemestre))+(viewSemestre===cfg.semestreAtivo?'':' · em preparação')+'</h3>'+
+        '<p class="dmin" style="margin:0 auto 6px;max-width:560px">'+nMet+' meta'+(nMet===1?'':'s')+' montada'+(nMet===1?'':'s')+'. Os resultados (evolução, ranking, quem está fora) vão aparecer aqui quando os indicadores começarem a ser preenchidos.</p>'+
+        '<p class="dmin" style="margin:0">Abra o menu ☰ → <b>Metas</b> ou <b>Tabela</b> para ver e ajustar as metas montadas.</p>'+
+        '</div></div>';
+      return;
+    }
     var ms=monthsOf();
     var serie=ms.map(function(m){var hh=0,c=0;gs.forEach(function(g){var v=num(g.valores&&g.valores[m]);if(v!==null){c++;var hit=g.direcao==="menor"?v<=g.target:v>=g.target;if(hit)hh++;}});return {m:m,pct:c?Math.round(hh/c*100):null};});
     var byP={};gs.forEach(function(g){var e=evalGoal(g);var o=byP[g.respKey]=byP[g.respKey]||{key:g.respKey,ok:0,no:0};if(e.st==="ok")o.ok++;else if(e.st==="no")o.no++;});
